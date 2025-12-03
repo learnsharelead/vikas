@@ -19,13 +19,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Fetch Blog Posts
-    fetchLatestPosts();
+    // Fetch Content based on page
+    const blogContainer = document.getElementById('blog-container');
+    const booksContainer = document.getElementById('books-container');
+
+    if (blogContainer) {
+        fetchFeed('https://vikassinghk.wordpress.com/feed/', blogContainer, 'tech');
+    }
+
+    if (booksContainer) {
+        fetchFeed('https://booksbrief.wordpress.com/feed/', booksContainer, 'books');
+    }
 });
 
-async function fetchLatestPosts() {
-    const blogContainer = document.getElementById('blog-container');
-    const rssUrl = 'https://vikassinghk.wordpress.com/feed/';
+async function fetchFeed(rssUrl, container, type) {
     const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
 
     try {
@@ -33,23 +40,23 @@ async function fetchLatestPosts() {
         const data = await response.json();
 
         if (data.status === 'ok') {
-            renderPosts(data.items, blogContainer);
+            renderPosts(data.items, container, type);
         } else {
-            blogContainer.innerHTML = '<p class="error-msg">Failed to load articles. Please visit the blog directly.</p>';
+            container.innerHTML = '<p class="error-msg">Failed to load content. Please visit the site directly.</p>';
         }
     } catch (error) {
-        console.error('Error fetching blog posts:', error);
-        blogContainer.innerHTML = '<p class="error-msg">Unable to load articles at this time.</p>';
+        console.error('Error fetching feed:', error);
+        container.innerHTML = '<p class="error-msg">Unable to load content at this time.</p>';
     }
 }
 
-function renderPosts(posts, container) {
+function renderPosts(posts, container, type) {
     // Limit to 3 latest posts
     const latestPosts = posts.slice(0, 3);
 
     container.innerHTML = latestPosts.map(post => {
         // Extract a category if available, otherwise default
-        const category = post.categories.length > 0 ? post.categories[0] : 'Tech';
+        const category = post.categories.length > 0 ? post.categories[0] : (type === 'books' ? 'Book' : 'Tech');
 
         // Format date
         const date = new Date(post.pubDate).toLocaleDateString('en-US', {
@@ -59,15 +66,24 @@ function renderPosts(posts, container) {
         });
 
         // Use a default image if thumbnail is missing
-        // Note: rss2json tries to extract a thumbnail, but it might be empty.
-        // We'll use a placeholder or try to extract from content if needed.
-        // Fallback images since source.unsplash.com is deprecated
-        const fallbackImages = [
-            'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Coding
-            'https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Team
-            'https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Analytics
-            'https://images.unsplash.com/photo-1555066931-4365d14bab8c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'  // Workspace
-        ];
+        let fallbackImages = [];
+
+        if (type === 'books') {
+            fallbackImages = [
+                'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Library
+                'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Open Book
+                'https://images.unsplash.com/photo-1512820790803-83ca734da794?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Reading
+                'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'  // Bookshelf
+            ];
+        } else {
+            fallbackImages = [
+                'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Coding
+                'https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Team
+                'https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', // Analytics
+                'https://images.unsplash.com/photo-1555066931-4365d14bab8c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'  // Workspace
+            ];
+        }
+
         const randomImage = fallbackImages[Math.floor(Math.random() * fallbackImages.length)];
         const image = post.thumbnail || randomImage;
 
